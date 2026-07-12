@@ -13,10 +13,7 @@ const BLOCKED_WORDS = [
   "arrombado","arrombada","otario","otária","babaca","cuzao","cuzão",
   "desgraçado","desgraçada","maldito","maldita","porco","porca",
 ];
-function containsBadWord(t) {
-  const l=t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-  return BLOCKED_WORDS.some(w=>l.includes(w.normalize("NFD").replace(/[\u0300-\u036f]/g,"")));
-}
+function containsBadWord(t){const l=t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");return BLOCKED_WORDS.some(w=>new RegExp("\\b"+w.normalize("NFD").replace(/[\u0300-\u036f]/g,"")+"\\b").test(l));}
 function avg(arr){if(!arr.length)return 0;return arr.reduce((s,v)=>s+v,0)/arr.length;}
 function stars(n){const f=Math.round(n);return"★".repeat(f)+"☆".repeat(5-f);}
 function badge(n){
@@ -405,7 +402,7 @@ export default function App(){
   };
   useEffect(()=>{fetchAll();},[]);
 
-  const addProfessor=async data=>{setActionLoading(true);const{error}=await supabase.from("professors").insert([data]);if(error)showToast("Erro ao cadastrar.");else{showToast("Professor cadastrado!");setModal(null);await fetchAll();}setActionLoading(false);};
+const addProfessor=async data=>{setActionLoading(true);const{error}=await supabase.from("professors").insert([data]);if(error){ alert("ERRO: " + error.message); showToast("Erro ao cadastrar."); }else{showToast("Professor cadastrado!");setModal(null);await fetchAll();}setActionLoading(false);};
   const addReview=async(review,code)=>{setActionLoading(true);const{error}=await supabase.from("reviews").insert([review]);if(error)showToast("Erro ao publicar.");else{setLastCode(code);await fetchAll();setModal("code");}setActionLoading(false);};
   const handleDeleteReview=async reviewId=>{setActionLoading(true);await supabase.from("reviews").delete().eq("id",reviewId);await fetchAll();showToast("Avaliação removida.");setActionLoading(false);};
   const handleReport=async data=>{await supabase.from("reports").insert([data]);showToast("Denúncia enviada!");};
