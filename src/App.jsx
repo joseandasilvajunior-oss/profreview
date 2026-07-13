@@ -161,16 +161,18 @@ function AddProfForm({onSubmit,onClose,loading}){
 
 function ReviewForm({prof,preSubject,onSubmit,onClose,loading}){
   const [form,setForm]=useState({subject:preSubject||prof.subjects[0]||"",semester:"",overall:0,didactic:0,availability:0,difficulty:0,comment:"",anonymous:true,author:""});
+  const [isNewSubj,setIsNewSubj]=useState(false);
   const [agreed,setAgreed]=useState(false);
   const [error,setError]=useState("");
   const set=(k,v)=>setForm(f=>({...f,[k]:v}));
   const handle=()=>{
+    if(!form.subject.trim()){setError("Informe a disciplina.");return;}
     if(!form.overall||!form.didactic||!form.availability||!form.difficulty){setError("Dê uma nota em todos os critérios.");return;}
     if(!form.semester.trim()){setError("Informe o semestre.");return;}
     if(!agreed){setError("Aceite os termos para publicar.");return;}
     if(form.comment&&containsBadWord(form.comment)){setError("Comentário contém linguagem inapropriada.");return;}
     const code=genCode();
-    onSubmit({professor_id:prof.id,subject:form.subject,semester:form.semester,overall:form.overall,didactic:form.didactic,availability:form.availability,difficulty:form.difficulty,comment:form.comment,author:form.anonymous?"Anônimo":(form.author.trim()||"Anônimo"),delete_code:code},code);
+    onSubmit({professor_id:prof.id,subject:form.subject.trim(),semester:form.semester,overall:form.overall,didactic:form.didactic,availability:form.availability,difficulty:form.difficulty,comment:form.comment,author:form.anonymous?"Anônimo":(form.author.trim()||"Anônimo"),delete_code:code},code);
   };
   return(
     <>
@@ -179,8 +181,21 @@ function ReviewForm({prof,preSubject,onSubmit,onClose,loading}){
         ⚠️ <strong>Aviso:</strong> Avalie com base na sua experiência acadêmica. Ofensas são proibidas.
       </div>
       <div style={{display:"flex",flexDirection:"column",gap:"1rem"}}>
-        <div><label style={lbl}>Disciplina cursada</label><select value={form.subject} onChange={e=>set("subject",e.target.value)} style={inp}>{prof.subjects.map(s=><option key={s} value={s}>{s}</option>)}</select></div>
-        <div><label style={lbl}>Semestre / Período</label><input value={form.semester} onChange={e=>set("semester",e.target.value)} placeholder="Ex: 2024.2" style={inp}/></div>
+        <div>
+          <label style={lbl}>Disciplina cursada</label>
+          {!isNewSubj?(
+            <div style={{display:"flex",gap:8}}>
+              <select value={form.subject} onChange={e=>set("subject",e.target.value)} style={{...inp,flex:1}}>{prof.subjects.map(s=><option key={s} value={s}>{s}</option>)}</select>
+              <button onClick={()=>{setIsNewSubj(true);set("subject","");}} style={{...btnWhite,width:"auto",padding:"0 12px",fontSize:"0.85rem"}}>+ Nova</button>
+            </div>
+          ):(
+            <div style={{display:"flex",gap:8}}>
+              <input value={form.subject} onChange={e=>set("subject",e.target.value)} placeholder="Digite o nome da disciplina..." style={{...inp,flex:1}}/>
+              <button onClick={()=>{setIsNewSubj(false);set("subject",preSubject||prof.subjects[0]||"");}} style={{...btnWhite,width:"auto",padding:"0 12px",fontSize:"0.85rem"}}>Voltar</button>
+            </div>
+          )}
+        </div>
+        <div><label style={lbl}>Semestre / Período</label><input value={form.semester} onChange={e=>set("semester",e.target.value)} placeholder="Ex: 2026.1" style={inp}/></div>
         {[{key:"overall",label:"Nota Geral"},{key:"didactic",label:"Didática"},{key:"availability",label:"Disponibilidade"},{key:"difficulty",label:"Exigência"}].map(({key,label})=>(
           <div key={key}><label style={lbl}>{label}</label><StarPicker value={form[key]} onChange={v=>set(key,v)}/></div>
         ))}
@@ -403,7 +418,7 @@ export default function App(){
   useEffect(()=>{fetchAll();},[]);
 
 const addProfessor=async data=>{setActionLoading(true);const{error}=await supabase.from("professors").insert([data]);if(error){ alert("ERRO: " + error.message); showToast("Erro ao cadastrar."); }else{showToast("Professor cadastrado!");setModal(null);await fetchAll();}setActionLoading(false);};
-  const addReview=async(review,code)=>{setActionLoading(true);const{error}=await supabase.from("reviews").insert([review]);if(error)showToast("Erro ao publicar.");else{setLastCode(code);await fetchAll();setModal("code");}setActionLoading(false);};
+const addReview=async(review,code)=>{setActionLoading(true);const{error}=await supabase.from("reviews").insert([review]);if(error){alert("ERRO: "+error.message);showToast("Erro ao publicar.");}else{const prof=professors.find(p=>p.id===review.professor_id);if(prof&&!prof.subjects.includes(review.subject)){await supabase.from("professors").update({subjects:[...prof.subjects,review.subject]}).eq("id",prof.id);}setLastCode(code);await fetchAll();setModal("code");}setActionLoading(false);};
   const handleDeleteReview=async reviewId=>{setActionLoading(true);await supabase.from("reviews").delete().eq("id",reviewId);await fetchAll();showToast("Avaliação removida.");setActionLoading(false);};
   const handleReport=async data=>{await supabase.from("reports").insert([data]);showToast("Denúncia enviada!");};
   const openProf=(prof,subject)=>{setSelected(prof);setSelectedSubject(subject||null);setModal("detail");};
