@@ -160,8 +160,9 @@ function AddProfForm({onSubmit,onClose,loading}){
 }
 
 function ReviewForm({prof,preSubject,onSubmit,onClose,loading}){
-  const [form,setForm]=useState({subject:preSubject||prof.subjects[0]||"",semester:"",overall:0,didactic:0,availability:0,difficulty:0,comment:"",anonymous:true,author:""});
-  const [isNewSubj,setIsNewSubj]=useState(false);
+  const isNew = preSubject === "NEW_SUBJ";
+  const [form,setForm]=useState({subject:isNew?"":preSubject||prof.subjects[0]||"",semester:"",overall:0,didactic:0,availability:0,difficulty:0,comment:"",anonymous:true,author:""});
+  const [isNewSubj,setIsNewSubj]=useState(isNew);
   const [agreed,setAgreed]=useState(false);
   const [error,setError]=useState("");
   const set=(k,v)=>setForm(f=>({...f,[k]:v}));
@@ -191,7 +192,7 @@ function ReviewForm({prof,preSubject,onSubmit,onClose,loading}){
           ):(
             <div style={{display:"flex",gap:8}}>
               <input value={form.subject} onChange={e=>set("subject",e.target.value)} placeholder="Digite o nome da disciplina..." style={{...inp,flex:1}}/>
-              <button onClick={()=>{setIsNewSubj(false);set("subject",preSubject||prof.subjects[0]||"");}} style={{...btnWhite,width:"auto",padding:"0 12px",fontSize:"0.85rem"}}>Voltar</button>
+              <button onClick={()=>{setIsNewSubj(false);set("subject",prof.subjects[0]||"");}} style={{...btnWhite,width:"auto",padding:"0 12px",fontSize:"0.85rem"}}>Voltar</button>
             </div>
           )}
         </div>
@@ -215,7 +216,6 @@ function ReviewForm({prof,preSubject,onSubmit,onClose,loading}){
     </>
   );
 }
-
 function DeleteModal({onConfirm,onClose,loading}){
   const [code,setCode]=useState("");
   const [error,setError]=useState("");
@@ -307,7 +307,10 @@ function ProfDetail({prof,onClose,onReview,onDeleteReview,onReport,defaultSubjec
           <BarStat label="Exigência" value={subAvg("difficulty")}/>
         </div>
       )}
-      <button onClick={()=>onReview(activeSubject)} style={{...btnBlue,marginBottom:"1rem"}}>✏️ Avaliar em {activeSubject}</button>
+      <div style={{display:"flex",gap:"0.75rem",marginBottom:"1rem",flexWrap:"wrap"}}>
+        <button onClick={()=>onReview(activeSubject)} style={{...btnBlue,flex:1,minWidth:200}}>✏️ Avaliar em {activeSubject}</button>
+        <button onClick={()=>onReview("NEW_SUBJ")} style={{...btnWhite,flex:1,minWidth:200}}>➕ Avaliar Nova Disciplina</button>
+      </div>
       {subjectReviews.length===0?(
         <div style={{textAlign:"center",padding:"2rem",border:"2px dashed #e5e7eb",borderRadius:12,color:"#9ca3af",fontSize:"0.85rem"}}>
           Nenhuma avaliação ainda para <strong style={{color:"#6b7280"}}>{activeSubject}</strong>.<br/>Seja o primeiro!
@@ -339,7 +342,6 @@ function ProfDetail({prof,onClose,onReview,onDeleteReview,onReport,defaultSubjec
     </>
   );
 }
-
 function ProfCard({prof,onClick,highlightSubject}){
   const ratings=prof.reviews.map(r=>r.overall);
   const avgRating=avg(ratings);
